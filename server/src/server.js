@@ -2,7 +2,7 @@ const express = require("express");
 const bodyParser = require("body-parser");
 const expressSession = require("express-session");
 const redis = require("redis");
-const { redisConfig } = require("./config/getConfig");
+const { redisConfig, sessionSecret } = require("./config/getConfig");
 const MyError = require("./exception");
 const http = require("http");
 const { FORBIDDEN_ERROR_CODE } = require("./exception/errorCode");
@@ -20,6 +20,17 @@ redisClient.on("error", function (e) {
 
 // 请求大小限制
 const requestLimit = "5120kb";
+
+// Session 签名秘钥：优先读取环境变量 SESSION_SECRET，其次读取配置文件
+const env = process.env.NODE_ENV ?? "local";
+const secret =
+  process.env.SESSION_SECRET ||
+  (env === "local" ? sessionSecret || "yupi" : sessionSecret);
+if (!secret) {
+  throw new Error(
+    "缺少 Session 签名秘钥，请设置环境变量 SESSION_SECRET 或在 config.prod.js 中配置 sessionSecret"
+  );
+}
 
 class ExpressServer {
   constructor() {
@@ -58,7 +69,7 @@ class ExpressServer {
       // store session存储实例，默认为一个新的 MemoryStore 实例。
       store: new RedisStore({ client: redisClient }), // 只需设置这个就可存储到redis
       name: "session_id", // 默认connect.sid
-      secret: "yupi", // 设置签名秘钥  内容可以任意填写
+      secret, // 签名秘钥，线上环境请使用随机生成的长字符串
       resave: false, // 强制保存，如果session没有被修改也要重新保存,默认true(推荐false)
       saveUninitialized: true, // 如果原先没有session那么就设置，否则不设置(推荐true)
       rolling: true, // 每次请求更新有效时长
