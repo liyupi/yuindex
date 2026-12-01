@@ -3,6 +3,8 @@
  * @author yupi
  */
 module.exports = {
+  // Session 签名秘钥（仅本地使用），线上请在 config.prod.js 中配置或设置环境变量 SESSION_SECRET
+  sessionSecret: "yupi",
   redisConfig: {
     host: "localhost",
     port: "6379",
